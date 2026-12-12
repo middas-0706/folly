@@ -34,13 +34,13 @@ void writeAll(int fd, const char* str) {
 }
 
 void expect(LineReader& lr, const char* expected) {
-  StringPiece line;
+  std::string_view line;
   size_t expectedLen = strlen(expected);
   EXPECT_EQ(
       expectedLen != 0 ? LineReader::kReading : LineReader::kEof,
       lr.readLine(line));
   EXPECT_EQ(expectedLen, line.size());
-  EXPECT_EQ(std::string(expected, expectedLen), line.str());
+  EXPECT_EQ(std::string(expected, expectedLen), std::string(line));
 }
 
 TEST(LineReader, Simple) {

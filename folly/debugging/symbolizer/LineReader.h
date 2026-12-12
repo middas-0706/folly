@@ -17,8 +17,7 @@
 #pragma once
 
 #include <cstddef>
-
-#include <folly/Range.h>
+#include <string_view>
 
 namespace folly {
 namespace symbolizer {
@@ -63,7 +62,7 @@ class LineReader {
    *   The first call returns "hello worl"
    *   The second call returns "d\n"
    */
-  State readLine(StringPiece& line);
+  State readLine(std::string_view& line);
 
  private:
   int const fd_;

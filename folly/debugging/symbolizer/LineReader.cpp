@@ -32,7 +32,7 @@ LineReader::LineReader(int fd, char* buf, size_t bufSize)
       end_(buf),
       state_(kReading) {}
 
-LineReader::State LineReader::readLine(StringPiece& line) {
+LineReader::State LineReader::readLine(std::string_view& line) {
   bol_ = eol_; // Start past what we already returned
   for (;;) {
     // Search for newline
@@ -66,7 +66,7 @@ LineReader::State LineReader::readLine(StringPiece& line) {
     end_ += n;
   }
 
-  line.assign(bol_, eol_);
+  line = std::string_view(bol_, eol_ - bol_);
   return eol_ != bol_ ? kReading : state_;
 }
 } // namespace symbolizer
