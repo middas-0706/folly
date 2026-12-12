@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/DwarfImpl.h>
 
 #include <array>
@@ -287,7 +286,7 @@ DwarfParseResult<bool> rangeContainsAddress(
 struct CallLocation {
   Path file = {};
   uint64_t line = 0;
-  folly::StringPiece name;
+  std::string_view name;
 };
 
 DwarfImpl::DwarfImpl(
@@ -307,8 +306,8 @@ DwarfImpl::DwarfImpl(
 bool DwarfImpl::findLocation(
     uintptr_t address,
     SymbolizedFrame& frame,
-    folly::Range<SymbolizedFrame*> inlineFrames,
-    folly::FunctionRef<void(folly::StringPiece)> eachParameterName,
+    std::span<SymbolizedFrame> inlineFrames,
+    folly::FunctionRef<void(std::string_view)> eachParameterName,
     bool checkAddress) const {
   auto mainCu = cu_.mainCompilationUnit;
   auto dieResult = getDieAtOffset(mainCu, mainCu.firstDie);
@@ -324,8 +323,8 @@ bool DwarfImpl::findLocation(
 
   // Offset in .debug_line for the line number VM program for this CU
   std::optional<uint64_t> lineOffset;
-  folly::StringPiece compilationDirectory;
-  std::optional<folly::StringPiece> mainFileName;
+  std::string_view compilationDirectory;
+  std::optional<std::string_view> mainFileName;
   std::optional<uint64_t> baseAddrCU;
   std::optional<uint64_t> rangesOffset;
   std::optional<uint64_t> pendingHighPcOffset;
@@ -352,7 +351,7 @@ bool DwarfImpl::findLocation(
     return value;
   };
   auto getString = [&](const Attribute& attr) {
-    const auto* value = std::get_if<folly::StringPiece>(&attr.attrValue);
+    const auto* value = std::get_if<std::string_view>(&attr.attrValue);
     typeMismatch |= value == nullptr;
     return value;
   };
@@ -540,7 +539,7 @@ bool DwarfImpl::findLocation(
 
   // Cache abbreviation.
   std::array<DIEAbbreviation, kMaxAbbreviationEntries> abbrs;
-  cu.abbrCache = folly::range(abbrs);
+  cu.abbrCache = abbrs;
   auto resetAbbrCache = folly::makeGuard([&] { cu.abbrCache = {}; });
   const auto abbrevOffset = cu.abbrevOffset.value_or(0);
   if (abbrevOffset > cu.debugSections.debugAbbrev.size()) {
@@ -591,7 +590,7 @@ bool DwarfImpl::findLocation(
     // frame.name is null when the ELF symbol table has no name for the
     // address, which a malformed symbol table also reports.
     if (frame.name == nullptr ||
-        !folly::StringPiece(frame.name).startsWith(name)) {
+        !std::string_view(frame.name).starts_with(name)) {
       frame.name = name.data();
     }
   }
@@ -600,7 +599,7 @@ bool DwarfImpl::findLocation(
     bool parameterError = false;
     auto parameters = forEachChild(cu, subprogram, [&](const Die& child) {
       if (child.abbr.tag == DW_TAG_formal_parameter) {
-        auto name = getAttribute<folly::StringPiece>(cu, child, DW_AT_name);
+        auto name = getAttribute<std::string_view>(cu, child, DW_AT_name);
         if (name.hasError()) {
           parameterError = true;
           return false;
@@ -634,12 +633,12 @@ bool DwarfImpl::findLocation(
       lineVM,
       address,
       baseAddrCU,
-      folly::Range<CallLocation*>(callLocations, size),
+      std::span<CallLocation>(callLocations, size),
       numFound);
   if (inlineResult.hasError()) {
     return true;
   }
-  folly::Range<CallLocation*> inlineLocations(callLocations, numFound);
+  std::span<CallLocation> inlineLocations(callLocations, numFound);
   fillInlineFrames(address, frame, inlineLocations, inlineFrames);
   return true;
 }
@@ -647,8 +646,8 @@ bool DwarfImpl::findLocation(
 void DwarfImpl::fillInlineFrames(
     uintptr_t address,
     SymbolizedFrame& frame,
-    folly::Range<CallLocation*> inlineLocations,
-    folly::Range<SymbolizedFrame*> inlineFrames) const {
+    std::span<CallLocation> inlineLocations,
+    std::span<SymbolizedFrame> inlineFrames) const {
   if (inlineLocations.empty()) {
     return;
   }
@@ -695,7 +694,7 @@ void DwarfImpl::fillInlineFrames(
       inlineFrames.size(),
       size_t{kMaxInlineLocationInfoPerFrame},
   });
-  inlineLocations = inlineLocations.subpiece(0, numReported);
+  inlineLocations = inlineLocations.first(numReported);
 
   // Fill in inline frames in reverse order (as
   // expected by the caller).
@@ -849,7 +848,7 @@ DwarfParseResult<bool> DwarfImpl::findInlinedSubroutineDieForAddress(
     const DwarfLineNumberVM& lineVM,
     uint64_t address,
     std::optional<uint64_t> baseAddrCU,
-    folly::Range<CallLocation*> locations,
+    std::span<CallLocation> locations,
     size_t& numFound) const {
   if (numFound >= locations.size()) {
     return true;

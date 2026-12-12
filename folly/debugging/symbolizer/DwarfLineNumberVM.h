@@ -17,8 +17,9 @@
 #pragma once
 
 #include <optional>
+#include <span>
+#include <string_view>
 
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/DwarfUtil.h>
 #include <folly/debugging/symbolizer/SymbolizedFrame.h>
 
@@ -31,7 +32,7 @@ class DwarfLineNumberVM {
  public:
   DwarfLineNumberVM(
       std::span<const uint8_t> data,
-      folly::StringPiece compilationDirectory,
+      std::string_view compilationDirectory,
       const DebugSections& debugSections);
 
   bool findAddress(uintptr_t target, Path& file, uint64_t& line);
@@ -54,7 +55,7 @@ class DwarfLineNumberVM {
   DwarfParseResult<StepResult> step(DwarfCursor& program);
 
   struct FileName {
-    folly::StringPiece relativeName;
+    std::string_view relativeName;
     // 0 = current compilation directory
     // otherwise, 1-based index in the list of include directories
     uint64_t directoryIndex = 0;
@@ -72,8 +73,7 @@ class DwarfLineNumberVM {
   DwarfParseResult<FileName> getFileName(uint64_t index) const;
 
   /** Get include directory at given index */
-  DwarfParseResult<folly::StringPiece> getIncludeDirectory(
-      uint64_t index) const;
+  DwarfParseResult<std::string_view> getIncludeDirectory(uint64_t index) const;
 
   /**
    * Execute opcodes until finding a DW_LNE_define_file and return true;
@@ -86,7 +86,7 @@ class DwarfLineNumberVM {
   bool initializationSuccess_ = false;
   bool is64Bit_ = false;
   std::span<const uint8_t> data_;
-  folly::StringPiece compilationDirectory_;
+  std::string_view compilationDirectory_;
   const DebugSections& debugSections_;
 
   // Header

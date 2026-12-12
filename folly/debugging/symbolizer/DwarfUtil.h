@@ -19,10 +19,11 @@
 #pragma once
 
 #include <optional>
+#include <span>
+#include <string_view>
 #include <variant>
 
 #include <folly/Function.h>
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/DwarfCursor.h>
 #include <folly/debugging/symbolizer/Elf.h>
 #include <folly/debugging/symbolizer/ElfCache.h>
@@ -87,7 +88,7 @@ struct CompilationUnit {
   std::optional<uint64_t> abbrevOffset;
 
   // Compilation directory.
-  folly::StringPiece compDir = ".";
+  std::string_view compDir = ".";
   // The beginning of the CU's contribution to .debug_addr
   // DW_AT_addr_base (DWARF 5, DebugFission)
   std::optional<uint64_t> addrBase;
@@ -106,12 +107,12 @@ struct CompilationUnit {
 
   // The actual dwo file and id contains the debug sections for this
   // compilation unit.
-  std::optional<folly::StringPiece> dwoName;
+  std::optional<std::string_view> dwoName;
   std::optional<uint64_t> dwoId;
 
   // Only the CompilationUnit that contains the caller functions needs this.
   // Indexed by (abbr.code - 1) if (abbr.code - 1) < abbrCache.size();
-  folly::Range<DIEAbbreviation*> abbrCache;
+  std::span<DIEAbbreviation> abbrCache;
 };
 
 struct CompilationUnitHeader {
@@ -162,7 +163,7 @@ struct AttributeSpec {
 };
 
 using DwarfAttributeValue =
-    std::variant<uint64_t, folly::StringPiece, std::span<const uint8_t>>;
+    std::variant<uint64_t, std::string_view, std::span<const uint8_t>>;
 
 struct Attribute {
   AttributeSpec spec;
@@ -266,10 +267,10 @@ DwarfParseResult<std::optional<T>> getAttribute(
   return result;
 }
 
-DwarfParseResult<folly::StringPiece> getFunctionNameFromDie(
+DwarfParseResult<std::string_view> getFunctionNameFromDie(
     const CompilationUnit& srcu, const Die& die);
 
-folly::StringPiece getFunctionName(
+std::string_view getFunctionName(
     const CompilationUnit& srcu, uint64_t dieOffset);
 
 DwarfParseResult<Die> findDefinitionDie(

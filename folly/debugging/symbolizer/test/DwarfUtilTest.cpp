@@ -218,7 +218,7 @@ TEST(DwarfImpl, RejectsUnsupportedRootTagWithoutAborting) {
   SymbolizedFrame frame;
 
   EXPECT_FALSE(dwarf.findLocation(
-      0, frame, folly::Range<SymbolizedFrame*>{}, [](folly::StringPiece) {}));
+      0, frame, std::span<SymbolizedFrame>{}, [](std::string_view) {}));
 }
 
 TEST(DwarfImpl, RejectsNonUnitRootTagWithoutAborting) {
@@ -234,7 +234,7 @@ TEST(DwarfImpl, RejectsNonUnitRootTagWithoutAborting) {
   SymbolizedFrame frame;
 
   EXPECT_FALSE(dwarf.findLocation(
-      0, frame, folly::Range<SymbolizedFrame*>{}, [](folly::StringPiece) {}));
+      0, frame, std::span<SymbolizedFrame>{}, [](std::string_view) {}));
 }
 
 // A compilation unit holding one inlined call tree, used to drive
@@ -425,7 +425,7 @@ TEST(DwarfUtil, NullElfKeepsFindAddressSafe) {
   Dwarf dwarf(nullptr, nullptr);
   SymbolizedFrame frame;
   EXPECT_FALSE(dwarf.findAddress(
-      0, LocationInfoMode::FULL, frame, {}, [](folly::StringPiece) {}));
+      0, LocationInfoMode::FULL, frame, {}, [](std::string_view) {}));
 }
 
 TEST(DwarfUtil, SplitDwarfWithoutCacheKeepsMainUnit) {
@@ -884,7 +884,7 @@ void appendChildrenTerminator(std::vector<uint8_t>& info) {
   info.push_back(0);
 }
 
-void ignoreParameterName(folly::StringPiece) {}
+void ignoreParameterName(std::string_view) {}
 
 struct InlineUnit {
   std::vector<uint8_t> info;
@@ -923,7 +923,7 @@ TEST(DwarfImpl, FindsInlinedCallSite) {
   std::array<SymbolizedFrame, 2> inlineFrames{};
 
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress, frame, folly::range(inlineFrames), ignoreParameterName));
+      kUnitAddress, frame, inlineFrames, ignoreParameterName));
 
   EXPECT_STREQ("caller", frame.name);
   EXPECT_TRUE(frame.location.hasFileAndLine);
@@ -950,10 +950,7 @@ TEST(DwarfImpl, DecodesDuplicateAbbreviationCodeByItsFirstDefinition) {
   SymbolizedFrame frame;
 
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress,
-      frame,
-      folly::Range<SymbolizedFrame*>{},
-      ignoreParameterName));
+      kUnitAddress, frame, std::span<SymbolizedFrame>{}, ignoreParameterName));
 
   EXPECT_STREQ("caller", frame.name);
 }
@@ -972,10 +969,7 @@ TEST(DwarfImpl, SkipsNullDieWithPaddedCode) {
   SymbolizedFrame frame;
 
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress,
-      frame,
-      folly::Range<SymbolizedFrame*>{},
-      ignoreParameterName));
+      kUnitAddress, frame, std::span<SymbolizedFrame>{}, ignoreParameterName));
 
   EXPECT_STREQ("caller", frame.name);
 }
@@ -1001,7 +995,7 @@ TEST(DwarfImpl, FindsInlinedCallSiteInWithStatement) {
   std::array<SymbolizedFrame, 2> inlineFrames{};
 
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress, frame, folly::range(inlineFrames), ignoreParameterName));
+      kUnitAddress, frame, inlineFrames, ignoreParameterName));
 
   EXPECT_EQ(100, frame.location.line);
   ASSERT_TRUE(inlineFrames[0].found);
@@ -1023,8 +1017,7 @@ TEST(DwarfImpl, KeepsInlineFrameWithMalformedTrailingSibling) {
   SymbolizedFrame frame;
   std::array<SymbolizedFrame, 2> inlineFrames{};
 
-  ASSERT_TRUE(
-      dwarf.findLocation(kUnitAddress, frame, folly::range(inlineFrames), {}));
+  ASSERT_TRUE(dwarf.findLocation(kUnitAddress, frame, inlineFrames, {}));
 
   EXPECT_STREQ("caller", frame.name);
   EXPECT_TRUE(frame.location.hasFileAndLine);
@@ -1055,8 +1048,7 @@ TEST(DwarfImpl, KeepsInlineFrameWhenIncompleteMatchStopsRootSearch) {
   SymbolizedFrame frame;
   std::array<SymbolizedFrame, 2> inlineFrames{};
 
-  ASSERT_TRUE(
-      dwarf.findLocation(kUnitAddress, frame, folly::range(inlineFrames), {}));
+  ASSERT_TRUE(dwarf.findLocation(kUnitAddress, frame, inlineFrames, {}));
 
   EXPECT_STREQ("caller", frame.name);
   EXPECT_TRUE(frame.location.hasFileAndLine);
@@ -1094,7 +1086,7 @@ TEST(DwarfImpl, ReportsAtMostMaxInlineFramesWithLargerBuffer) {
       inlineFrames{};
 
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress, frame, folly::range(inlineFrames), ignoreParameterName));
+      kUnitAddress, frame, inlineFrames, ignoreParameterName));
 
   EXPECT_EQ(100, frame.location.line);
   ASSERT_TRUE(inlineFrames[kMaxInlineLocationInfoPerFrame - 1].found);
@@ -1138,7 +1130,7 @@ TEST(DwarfImpl, StopsInlineSearchWhenCallLocationsAreFull) {
   std::array<SymbolizedFrame, kMaxInlineLocationInfoPerFrame> inlineFrames{};
 
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress, frame, folly::range(inlineFrames), ignoreParameterName));
+      kUnitAddress, frame, inlineFrames, ignoreParameterName));
 
   EXPECT_EQ(100, frame.location.line);
   ASSERT_TRUE(inlineFrames.front().found);
@@ -1183,7 +1175,7 @@ TEST(DwarfImpl, WalksDeeplyNestedDiesWithoutRecursion) {
   std::array<SymbolizedFrame, 2> inlineFrames{};
 
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress, frame, folly::range(inlineFrames), ignoreParameterName));
+      kUnitAddress, frame, inlineFrames, ignoreParameterName));
 
   EXPECT_STREQ("caller", frame.name);
   EXPECT_EQ(100, frame.location.line);
@@ -1205,8 +1197,7 @@ TEST(DwarfImpl, ReportsLineWhenChildrenTerminatorIsMissing) {
   SymbolizedFrame frame;
   std::array<SymbolizedFrame, 2> inlineFrames{};
 
-  ASSERT_TRUE(
-      dwarf.findLocation(kUnitAddress, frame, folly::range(inlineFrames), {}));
+  ASSERT_TRUE(dwarf.findLocation(kUnitAddress, frame, inlineFrames, {}));
 
   EXPECT_TRUE(frame.location.hasFileAndLine);
   EXPECT_EQ("main.cpp", frame.location.file.file());
@@ -1245,7 +1236,7 @@ TEST(DwarfImpl, TreatsOffsetHighPcAsLowPcRelative) {
   ASSERT_TRUE(dwarf.findLocation(
       kUnitLowPc + 0x50,
       frame,
-      folly::Range<SymbolizedFrame*>{},
+      std::span<SymbolizedFrame>{},
       ignoreParameterName));
 
   EXPECT_STREQ("caller", frame.name);
@@ -1298,19 +1289,13 @@ TEST(DwarfImpl, ChecksRangesOfCompilationUnitWithoutLowPc) {
 
   SymbolizedFrame frame;
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress,
-      frame,
-      folly::Range<SymbolizedFrame*>{},
-      ignoreParameterName));
+      kUnitAddress, frame, std::span<SymbolizedFrame>{}, ignoreParameterName));
   EXPECT_STREQ("caller", frame.name);
   EXPECT_TRUE(frame.location.hasFileAndLine);
 
   SymbolizedFrame outside;
   EXPECT_FALSE(dwarf.findLocation(
-      kUnitHighPc,
-      outside,
-      folly::Range<SymbolizedFrame*>{},
-      ignoreParameterName));
+      kUnitHighPc, outside, std::span<SymbolizedFrame>{}, ignoreParameterName));
 }
 
 TEST(DwarfImpl, TreatsGnuAddrIndexHighPcAsAddress) {
@@ -1333,10 +1318,7 @@ TEST(DwarfImpl, TreatsGnuAddrIndexHighPcAsAddress) {
   SymbolizedFrame frame;
 
   ASSERT_TRUE(dwarf.findLocation(
-      kUnitAddress,
-      frame,
-      folly::Range<SymbolizedFrame*>{},
-      ignoreParameterName));
+      kUnitAddress, frame, std::span<SymbolizedFrame>{}, ignoreParameterName));
 
   EXPECT_TRUE(frame.location.hasFileAndLine);
   EXPECT_EQ(nullptr, frame.name);
@@ -1713,7 +1695,7 @@ TEST(DwarfUtil, ResolvesStrxThroughDwarf64DwpContributionOfDwarf32Unit) {
       cursor);
 
   ASSERT_TRUE(result.hasValue());
-  EXPECT_EQ("b", std::get<folly::StringPiece>(result->attrValue));
+  EXPECT_EQ("b", std::get<std::string_view>(result->attrValue));
 }
 
 TEST(DwarfUtil, DwpStrOffsetsBaseSaturatesInsteadOfWrapping) {
@@ -2210,10 +2192,10 @@ TEST(DwarfUtil, ForEachAttributeReturnsNextDieOffset) {
               .attributes = attributes,
           },
   };
-  folly::StringPiece name;
+  std::string_view name;
 
   auto result = forEachAttribute(cu, die, [&](const Attribute& attr) {
-    name = std::get<folly::StringPiece>(attr.attrValue);
+    name = std::get<std::string_view>(attr.attrValue);
     return true;
   });
 
@@ -2257,7 +2239,7 @@ TEST(DwarfUtil, GetAttributeRejectsTypeMismatch) {
           },
   };
 
-  auto result = getAttribute<folly::StringPiece>(cu, die, DW_AT_name);
+  auto result = getAttribute<std::string_view>(cu, die, DW_AT_name);
 
   ASSERT_TRUE(result.hasError());
   EXPECT_EQ(DwarfParseErrorCode::invalid_value, result.error().code);

@@ -30,7 +30,7 @@ namespace symbolizer {
 
 DwarfLineNumberVM::DwarfLineNumberVM(
     std::span<const uint8_t> data,
-    folly::StringPiece compilationDirectory,
+    std::string_view compilationDirectory,
     const DebugSections& debugSections)
     : compilationDirectory_(compilationDirectory),
       debugSections_(debugSections) {
@@ -86,14 +86,14 @@ DwarfParseResult<Size> toSize(uint64_t value, size_t errorOffset) noexcept {
   return static_cast<Size>(value);
 }
 
-DwarfParseResult<folly::StringPiece> readString(
+DwarfParseResult<std::string_view> readString(
     std::span<const uint8_t> section, uint64_t offset, size_t errorOffset) {
   auto size = toSize(offset, errorOffset);
   if (size.hasError()) {
     return makeUnexpected(size.error());
   }
   if (*size >= section.size()) {
-    return parseError<folly::StringPiece>(
+    return parseError<std::string_view>(
         DwarfParseErrorCode::invalid_offset, errorOffset);
   }
   DwarfCursor cursor(section.subspan(*size), *size);
@@ -101,7 +101,7 @@ DwarfParseResult<folly::StringPiece> readString(
   if (value.hasError()) {
     return makeUnexpected(value.error());
   }
-  return folly::StringPiece(value->data(), value->size());
+  return std::string_view(value->data(), value->size());
 }
 
 DwarfParseResult<DwarfAttributeValue> readLineNumberValue(
@@ -118,7 +118,7 @@ DwarfParseResult<DwarfAttributeValue> readLineNumberValue(
         return makeUnexpected(value.error());
       }
       return DwarfAttributeValue{
-          folly::StringPiece(value->data(), value->size())};
+          std::string_view(value->data(), value->size())};
     }
     case DW_FORM_line_strp:
     case DW_FORM_strp: {
@@ -572,7 +572,7 @@ DwarfParseResult<DwarfLineNumberVM::FileName> DwarfLineNumberVM::getFileName(
           switch (attr->contentTypeCode) {
             case DW_LNCT_path: {
               const auto* path =
-                  std::get_if<folly::StringPiece>(&attr->attrValue);
+                  std::get_if<std::string_view>(&attr->attrValue);
               if (path == nullptr || path->empty()) {
                 return parseError<FileName>(
                     DwarfParseErrorCode::invalid_value, fileNames.offset());
@@ -602,11 +602,10 @@ DwarfParseResult<DwarfLineNumberVM::FileName> DwarfLineNumberVM::getFileName(
   }
 }
 
-DwarfParseResult<folly::StringPiece> DwarfLineNumberVM::getIncludeDirectory(
+DwarfParseResult<std::string_view> DwarfLineNumberVM::getIncludeDirectory(
     uint64_t index) const {
   if (!initializationSuccess_) {
-    return parseError<folly::StringPiece>(
-        DwarfParseErrorCode::invalid_value, 0);
+    return parseError<std::string_view>(DwarfParseErrorCode::invalid_value, 0);
   }
   if (version_ <= 4) {
     if (index == 0) {
@@ -614,32 +613,32 @@ DwarfParseResult<folly::StringPiece> DwarfLineNumberVM::getIncludeDirectory(
       // directories field and a directory index of 0 implicitly referred to
       // that directory as found in the DW_AT_comp_dir attribute of the
       // compilation unit debugging information entry.
-      return folly::StringPiece{};
+      return std::string_view{};
     }
 
     if (index > v4_.includeDirectoryCount) {
-      return parseError<folly::StringPiece>(
+      return parseError<std::string_view>(
           DwarfParseErrorCode::invalid_value, 0);
     }
 
     DwarfCursor includeDirectories(v4_.includeDirectories);
-    folly::StringPiece dir;
+    std::string_view dir;
     for (; index; --index) {
       auto nextDirectory = includeDirectories.readCString();
       if (nextDirectory.hasError()) {
         return makeUnexpected(nextDirectory.error());
       }
       if (nextDirectory->empty()) {
-        return parseError<folly::StringPiece>(
+        return parseError<std::string_view>(
             DwarfParseErrorCode::invalid_value, includeDirectories.offset());
       }
-      dir = folly::StringPiece(nextDirectory->data(), nextDirectory->size());
+      dir = std::string_view(nextDirectory->data(), nextDirectory->size());
     }
 
     return dir;
   } else {
     if (index >= v5_.directoriesCount) {
-      return parseError<folly::StringPiece>(
+      return parseError<std::string_view>(
           DwarfParseErrorCode::invalid_value, 0);
     }
     DwarfCursor directories(v5_.directories);
@@ -656,16 +655,16 @@ DwarfParseResult<folly::StringPiece> DwarfLineNumberVM::getIncludeDirectory(
           return makeUnexpected(attr.error());
         }
         if (i == index && attr->contentTypeCode == DW_LNCT_path) {
-          const auto* path = std::get_if<folly::StringPiece>(&attr->attrValue);
+          const auto* path = std::get_if<std::string_view>(&attr->attrValue);
           if (path == nullptr || path->empty()) {
-            return parseError<folly::StringPiece>(
+            return parseError<std::string_view>(
                 DwarfParseErrorCode::invalid_value, directories.offset());
           }
           return *path;
         }
       }
     }
-    return parseError<folly::StringPiece>(
+    return parseError<std::string_view>(
         DwarfParseErrorCode::invalid_value, directories.offset());
   }
 }
@@ -693,7 +692,7 @@ DwarfLineNumberVM::readFileName(DwarfCursor& program) {
   }
   return std::optional<FileName>{FileName{
       .relativeName =
-          folly::StringPiece(relativeName->data(), relativeName->size()),
+          std::string_view(relativeName->data(), relativeName->size()),
       .directoryIndex = *directoryIndex,
   }};
 }

@@ -73,7 +73,7 @@ void addr2line(std::shared_ptr<ElfFile> elfFile, uintptr_t address) {
           address,
           FLAGS_i ? LocationInfoMode::FULL_WITH_INLINE : LocationInfoMode::FULL,
           frames[0],
-          /* extraInlineFrames */ folly::range(frames).subpiece(1));
+          /* extraInlineFrames */ std::span(frames).subspan(1));
 
   size_t n = 0;
   while (frames[n].found) {

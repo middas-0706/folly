@@ -19,10 +19,11 @@
 #pragma once
 
 #include <optional>
+#include <span>
+#include <string_view>
 #include <variant>
 
 #include <folly/Function.h>
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/DwarfLineNumberVM.h>
 #include <folly/debugging/symbolizer/DwarfSection.h>
 #include <folly/debugging/symbolizer/DwarfUtil.h>
@@ -55,8 +56,8 @@ class DwarfImpl {
   bool findLocation(
       uintptr_t address,
       SymbolizedFrame& frame,
-      folly::Range<SymbolizedFrame*> inlineFrames,
-      folly::FunctionRef<void(folly::StringPiece)> eachParameterName,
+      std::span<SymbolizedFrame> inlineFrames,
+      folly::FunctionRef<void(std::string_view)> eachParameterName,
       bool checkAddress = true) const;
 
  private:
@@ -81,7 +82,7 @@ class DwarfImpl {
       const DwarfLineNumberVM& lineVM,
       uint64_t address,
       std::optional<uint64_t> baseAddrCU,
-      folly::Range<CallLocation*> locations,
+      std::span<CallLocation> locations,
       size_t& numFound) const;
 
   CompilationUnit findCompilationUnit(
@@ -105,8 +106,8 @@ class DwarfImpl {
   void fillInlineFrames(
       uintptr_t address,
       SymbolizedFrame& frame,
-      folly::Range<CallLocation*> inlineLocations,
-      folly::Range<SymbolizedFrame*> inlineFrames) const;
+      std::span<CallLocation> inlineLocations,
+      std::span<SymbolizedFrame> inlineFrames) const;
 
   ElfCacheBase* elfCache_;
   CompilationUnits& cu_;

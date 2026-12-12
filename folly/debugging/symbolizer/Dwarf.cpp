@@ -137,9 +137,8 @@ bool Dwarf::findAddress(
     uintptr_t address,
     LocationInfoMode mode,
     SymbolizedFrame& frame,
-    folly::Range<SymbolizedFrame*> inlineFrames,
-    folly::FunctionRef<void(const folly::StringPiece name)> eachParameterName)
-    const {
+    std::span<SymbolizedFrame> inlineFrames,
+    folly::FunctionRef<void(std::string_view name)> eachParameterName) const {
   if (mode == LocationInfoMode::DISABLED) {
     return false;
   }

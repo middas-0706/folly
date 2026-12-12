@@ -18,8 +18,10 @@
 
 #pragma once
 
+#include <span>
+#include <string_view>
+
 #include <folly/Function.h>
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/DwarfUtil.h>
 #include <folly/debugging/symbolizer/Elf.h>
 #include <folly/debugging/symbolizer/ElfCache.h>
@@ -55,7 +57,7 @@ namespace symbolizer {
  */
 class Dwarf {
   /**
-   * Text returned as StringPiece points within sections in the ELF file and
+   * Text returned by findAddress points within sections in the ELF file and
    * remains live for as long as the passed-in ElfFile is live.
    */
  public:
@@ -71,9 +73,9 @@ class Dwarf {
       uintptr_t address,
       LocationInfoMode mode,
       SymbolizedFrame& frame,
-      folly::Range<SymbolizedFrame*> inlineFrames = {},
-      folly::FunctionRef<void(const folly::StringPiece name)>
-          eachParameterName = {}) const;
+      std::span<SymbolizedFrame> inlineFrames = {},
+      folly::FunctionRef<void(std::string_view name)> eachParameterName = {})
+      const;
 
  private:
   ElfCacheBase* elfCache_;

@@ -23,7 +23,6 @@
 #include <type_traits>
 #include <utility>
 
-#include <folly/Range.h>
 #include <folly/Utility.h>
 #include <folly/debugging/symbolizer/Elf.h>
 #include <folly/debugging/symbolizer/detail/DwarfConstants.h>
@@ -966,10 +965,10 @@ DwarfParseResult<std::span<const uint8_t>> getIndexedSectionBytes(
   return section.subspan(entryOffset, entrySize);
 }
 
-DwarfParseResult<folly::StringPiece> getStringFromSection(
+DwarfParseResult<std::string_view> getStringFromSection(
     std::span<const uint8_t> section, uint64_t offset, size_t errorOffset) {
   if (offset >= section.size()) {
-    return parseError<folly::StringPiece>(
+    return parseError<std::string_view>(
         DwarfParseErrorCode::invalid_offset, errorOffset);
   }
   DwarfCursor cursor(
@@ -979,7 +978,7 @@ DwarfParseResult<folly::StringPiece> getStringFromSection(
   if (value.hasError()) {
     return makeUnexpected(value.error());
   }
-  return folly::StringPiece(value->data(), value->size());
+  return std::string_view(value->data(), value->size());
 }
 
 DwarfParseResult<uint64_t> addSectionOffsets(
@@ -1383,7 +1382,7 @@ DwarfParseResult<Attribute> readAttributeImpl(
     }
     return makeValue(*value);
   };
-  auto makeString = [&](DwarfParseResult<folly::StringPiece> value)
+  auto makeString = [&](DwarfParseResult<std::string_view> value)
       -> DwarfParseResult<Attribute> {
     if (value.hasError()) {
       return makeUnexpected(value.error());
@@ -1400,13 +1399,13 @@ DwarfParseResult<Attribute> readAttributeImpl(
     return makeString(getStringFromSection(section, *offset, valueOffset));
   };
   auto getStringUsingOffsetTable =
-      [&](uint64_t index) -> DwarfParseResult<folly::StringPiece> {
+      [&](uint64_t index) -> DwarfParseResult<std::string_view> {
     if (!cu.strOffsetsBase.has_value() &&
         !(cu.version < 5 && cu.dwoId.has_value())) {
       if (mode == AttributeReadMode::defer_indexed_values) {
-        return folly::StringPiece();
+        return std::string_view();
       }
-      return parseError<folly::StringPiece>(
+      return parseError<std::string_view>(
           DwarfParseErrorCode::invalid_value, info.offset());
     }
     // DWARF 5: 7.26 String Offsets Table
@@ -1501,7 +1500,7 @@ DwarfParseResult<Attribute> readAttributeImpl(
       if (value.hasError()) {
         return makeUnexpected(value.error());
       }
-      return makeValue(folly::StringPiece(value->data(), value->size()));
+      return makeValue(std::string_view(value->data(), value->size()));
     }
     case DW_FORM_strp:
       return readSectionString(cu.debugSections.debugStr);
@@ -1731,14 +1730,14 @@ DwarfParseResult<std::optional<size_t>> forEachAttribute(
   return forEachAttributeImpl(cu, die, f, AttributeReadMode::resolve);
 }
 
-DwarfParseResult<folly::StringPiece> getFunctionNameFromDie(
+DwarfParseResult<std::string_view> getFunctionNameFromDie(
     const CompilationUnit& srcu, const Die& die) {
-  folly::StringPiece name;
+  std::string_view name;
   bool typeMismatch = false;
   auto iteration = forEachAttribute(srcu, die, [&](const Attribute& attr) {
     switch (attr.spec.name) {
       case DW_AT_linkage_name: {
-        const auto* value = std::get_if<folly::StringPiece>(&attr.attrValue);
+        const auto* value = std::get_if<std::string_view>(&attr.attrValue);
         if (value == nullptr) {
           typeMismatch = true;
           return false;
@@ -1752,7 +1751,7 @@ DwarfParseResult<folly::StringPiece> getFunctionNameFromDie(
         // DW_AT_linkage_name should always be preferred (mangled C++ name
         // vs just the function name).
         if (name.empty()) {
-          const auto* value = std::get_if<folly::StringPiece>(&attr.attrValue);
+          const auto* value = std::get_if<std::string_view>(&attr.attrValue);
           if (value == nullptr) {
             typeMismatch = true;
             return false;
@@ -1767,13 +1766,13 @@ DwarfParseResult<folly::StringPiece> getFunctionNameFromDie(
     return makeUnexpected(iteration.error());
   }
   if (typeMismatch) {
-    return parseError<folly::StringPiece>(
+    return parseError<std::string_view>(
         DwarfParseErrorCode::invalid_value, die.offset);
   }
   return name;
 }
 
-folly::StringPiece getFunctionName(
+std::string_view getFunctionName(
     const CompilationUnit& srcu, uint64_t dieOffset) {
   auto declDie = getDieAtOffset(srcu, dieOffset);
   if (declDie.hasError()) {
@@ -1791,7 +1790,7 @@ folly::StringPiece getFunctionName(
     return {};
   }
   auto definitionName = getFunctionNameFromDie(srcu, *definition);
-  return definitionName.hasValue() ? *definitionName : folly::StringPiece{};
+  return definitionName.hasValue() ? *definitionName : std::string_view{};
 }
 
 DwarfParseResult<Die> findDefinitionDie(

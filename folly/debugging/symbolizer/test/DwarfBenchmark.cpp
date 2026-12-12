@@ -58,7 +58,7 @@ void run(LocationInfoMode mode, size_t n) {
 
   for (size_t i = 0; i < n; i++) {
     folly::symbolizer::SymbolizedFrame frame;
-    dwarf.findAddress(address, mode, frame, folly::range(inlineFrames));
+    dwarf.findAddress(address, mode, frame, inlineFrames);
   }
 
   suspender.rehire();

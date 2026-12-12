@@ -658,16 +658,16 @@ TEST(Dwarf, FindParameterNames) {
   SymbolizedFrame frame;
   ASSERT_TRUE(symbolizer.symbolize(address, frame));
 
-  std::vector<folly::StringPiece> names;
+  std::vector<std::string_view> names;
   Dwarf dwarf(&elfCache, frame.file.get());
 
-  folly::Range<SymbolizedFrame*> extraInlineFrames = {};
+  std::span<SymbolizedFrame> extraInlineFrames;
   dwarf.findAddress(
       frame.addr,
       LocationInfoMode::FAST,
       frame,
       extraInlineFrames,
-      [&](const folly::StringPiece name) { names.push_back(name); });
+      [&](std::string_view name) { names.push_back(name); });
 
   if (names.empty()) {
     // When using -fsplit-dwarf-inlining info about parameters will not be
