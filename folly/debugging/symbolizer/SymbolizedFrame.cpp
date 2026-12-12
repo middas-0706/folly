@@ -16,28 +16,33 @@
 
 #include <folly/debugging/symbolizer/SymbolizedFrame.h>
 
+#include <algorithm>
+#include <cassert>
+#include <cstring>
+
 namespace folly {
 namespace symbolizer {
 
-Path::Path(StringPiece baseDir, StringPiece subDir, StringPiece file)
+Path::Path(
+    std::string_view baseDir, std::string_view subDir, std::string_view file)
     : baseDir_(baseDir), subDir_(subDir), file_(file) {
   using std::swap;
 
   // Normalize
   if (file_.empty()) {
-    baseDir_.clear();
-    subDir_.clear();
+    baseDir_ = {};
+    subDir_ = {};
     return;
   }
 
   if (file_[0] == '/') {
     // file_ is absolute
-    baseDir_.clear();
-    subDir_.clear();
+    baseDir_ = {};
+    subDir_ = {};
   }
 
   if (!subDir_.empty() && subDir_[0] == '/') {
-    baseDir_.clear(); // subDir_ is absolute
+    baseDir_ = {}; // subDir_ is absolute
   }
 
   // Make sure it's never the case that baseDir_ is empty, but subDir_ isn't.
@@ -52,13 +57,13 @@ size_t Path::size() const {
 
   if (!baseDir_.empty()) {
     size += baseDir_.size();
-    needsSlash = !baseDir_.endsWith('/');
+    needsSlash = !baseDir_.ends_with('/');
   }
 
   if (!subDir_.empty()) {
     size += needsSlash;
     size += subDir_.size();
-    needsSlash = !subDir_.endsWith('/');
+    needsSlash = !subDir_.ends_with('/');
   }
 
   if (!file_.empty()) {
@@ -73,7 +78,7 @@ size_t Path::toBuffer(char* buf, size_t bufSize) const {
   size_t totalSize = 0;
   bool needsSlash = false;
 
-  auto append = [&](StringPiece sp) {
+  auto append = [&](std::string_view sp) {
     if (bufSize >= 2) {
       size_t toCopy = std::min(sp.size(), bufSize - 1);
       memcpy(buf, sp.data(), toCopy);
@@ -85,14 +90,14 @@ size_t Path::toBuffer(char* buf, size_t bufSize) const {
 
   if (!baseDir_.empty()) {
     append(baseDir_);
-    needsSlash = !baseDir_.endsWith('/');
+    needsSlash = !baseDir_.ends_with('/');
   }
   if (!subDir_.empty()) {
     if (needsSlash) {
       append("/");
     }
     append(subDir_);
-    needsSlash = !subDir_.endsWith('/');
+    needsSlash = !subDir_.ends_with('/');
   }
   if (!file_.empty()) {
     if (needsSlash) {

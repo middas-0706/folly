@@ -20,8 +20,7 @@
 #include <memory>
 #include <ostream>
 #include <string>
-
-#include <folly/Range.h>
+#include <string_view>
 
 namespace folly {
 namespace symbolizer {
@@ -37,13 +36,11 @@ class Path {
   Path() = default;
 
   Path(
-      folly::StringPiece baseDir,
-      folly::StringPiece subDir,
-      folly::StringPiece file);
+      std::string_view baseDir, std::string_view subDir, std::string_view file);
 
-  folly::StringPiece baseDir() const { return baseDir_; }
-  folly::StringPiece subDir() const { return subDir_; }
-  folly::StringPiece file() const { return file_; }
+  std::string_view baseDir() const { return baseDir_; }
+  std::string_view subDir() const { return subDir_; }
+  std::string_view file() const { return file_; }
 
   size_t size() const;
 
@@ -66,9 +63,9 @@ class Path {
   }
 
  private:
-  folly::StringPiece baseDir_;
-  folly::StringPiece subDir_;
-  folly::StringPiece file_;
+  std::string_view baseDir_;
+  std::string_view subDir_;
+  std::string_view file_;
 };
 
 inline std::ostream& operator<<(std::ostream& out, const Path& path) {
