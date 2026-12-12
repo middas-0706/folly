@@ -25,7 +25,6 @@
 #include <unordered_map>
 #include <vector>
 
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/Elf.h>
 #include <folly/hash/Hash.h>
 #include <folly/lang/cstring_view.h>
@@ -39,7 +38,7 @@ namespace symbolizer {
 
 class ElfCacheBase {
  public:
-  virtual std::shared_ptr<ElfFile> getFile(StringPiece path) = 0;
+  virtual std::shared_ptr<ElfFile> getFile(std::string_view path) = 0;
   virtual ~ElfCacheBase() = default;
   ElfCacheBase() = default;
   ElfCacheBase(const ElfCacheBase&) = delete;
@@ -64,7 +63,7 @@ class ElfCacheBase {
  */
 class SignalSafeElfCache : public ElfCacheBase {
  public:
-  std::shared_ptr<ElfFile> getFile(StringPiece path) override;
+  std::shared_ptr<ElfFile> getFile(std::string_view path) override;
 
   /// Number of retained entries, for tests and diagnostics.
   size_t size() const noexcept { return state_ ? state_->entries.size() : 0; }
@@ -117,7 +116,7 @@ class SignalSafeElfCache : public ElfCacheBase {
     // Not part of the key, so updating it in the set is safe.
     mutable bool init = false;
 
-    explicit Entry(StringPiece p, reentrant_allocator<char> alloc) noexcept
+    explicit Entry(std::string_view p, reentrant_allocator<char> alloc) noexcept
         : path{p.data(), p.size(), alloc},
           file{std::allocate_shared<ElfFile>(alloc)} {}
     ~Entry() = default;
@@ -154,7 +153,7 @@ class SignalSafeElfCache : public ElfCacheBase {
  */
 class ElfCache : public ElfCacheBase {
  public:
-  std::shared_ptr<ElfFile> getFile(StringPiece path) override;
+  std::shared_ptr<ElfFile> getFile(std::string_view path) override;
 
  private:
   std::mutex mutex_;
@@ -166,7 +165,7 @@ class ElfCache : public ElfCacheBase {
 
   static std::shared_ptr<ElfFile> filePtr(const std::shared_ptr<Entry>& e);
 
-  std::unordered_map<StringPiece, std::shared_ptr<Entry>, Hash> files_;
+  std::unordered_map<std::string_view, std::shared_ptr<Entry>, Hash> files_;
 };
 
 #endif // FOLLY_HAVE_ELF

@@ -402,7 +402,7 @@ class SingleFileElfCache : public ElfCacheBase {
   SingleFileElfCache(std::string path, std::shared_ptr<ElfFile> file)
       : path_(std::move(path)), file_(std::move(file)) {}
 
-  std::shared_ptr<ElfFile> getFile(folly::StringPiece path) override {
+  std::shared_ptr<ElfFile> getFile(std::string_view path) override {
     return path == path_ ? file_ : nullptr;
   }
 
@@ -415,7 +415,7 @@ class RecordingElfCache : public ElfCacheBase {
  public:
   std::vector<std::string> paths;
 
-  std::shared_ptr<ElfFile> getFile(folly::StringPiece path) override {
+  std::shared_ptr<ElfFile> getFile(std::string_view path) override {
     paths.emplace_back(path.data(), path.size());
     return nullptr;
   }

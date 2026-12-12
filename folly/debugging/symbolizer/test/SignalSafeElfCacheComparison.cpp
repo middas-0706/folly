@@ -48,7 +48,7 @@ int main(int argc, char**) {
   std::fputs("lookup-begin\n", stderr);
   for (int pass = 0; pass < 2; ++pass) {
     for (std::string_view const path : kPaths) {
-      cache.getFile(folly::StringPiece(path.data(), path.size()));
+      cache.getFile(path);
     }
   }
   std::fputs("lookup-end\n", stderr);

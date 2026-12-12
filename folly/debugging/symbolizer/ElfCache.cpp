@@ -46,11 +46,10 @@ FOLLY_NOINLINE bool pathLess(
 /// makes emplace_hint() step backward from the hint.
 template <typename Entries, typename Alloc>
 FOLLY_NOINLINE typename Entries::iterator findOrAdd(
-    Entries& entries, StringPiece p, Alloc const& alloc) noexcept {
-  auto const path = std::string_view(p.data(), p.size());
+    Entries& entries, std::string_view path, Alloc const& alloc) noexcept {
   auto it = entries.lower_bound(path);
   if (it == entries.end() || entries.key_comp()(path, *it)) {
-    it = entries.emplace_hint(it, p, alloc);
+    it = entries.emplace_hint(it, path, alloc);
   }
   return it;
 }
@@ -80,10 +79,9 @@ void SignalSafeElfCache::warmUp() noexcept {
       "/warmup/nonexistent/directory/entry-c.so",
   };
   State state;
-  for (std::string_view const path : kPaths) {
-    auto piece = StringPiece(path.data(), path.size());
-    compiler_must_not_predict(piece);
-    findOrAdd(state.entries, piece, state.alloc);
+  for (std::string_view path : kPaths) {
+    compiler_must_not_predict(path);
+    findOrAdd(state.entries, path, state.alloc);
   }
   while (!state.entries.empty()) {
     auto it = state.entries.begin();
@@ -113,7 +111,7 @@ bool SignalSafeElfCache::EntryLess::operator()(
   return pathLess(a, b);
 }
 
-std::shared_ptr<ElfFile> SignalSafeElfCache::getFile(StringPiece p) {
+std::shared_ptr<ElfFile> SignalSafeElfCache::getFile(std::string_view p) {
   sigset_t newsigs;
   sigset_t oldsigs;
   if (detail::signal_safe_libc::fill_signal_set(&newsigs) != 0 ||
@@ -149,7 +147,7 @@ std::shared_ptr<ElfFile> SignalSafeElfCache::getFile(StringPiece p) {
   return entry.file;
 }
 
-std::shared_ptr<ElfFile> ElfCache::getFile(StringPiece p) {
+std::shared_ptr<ElfFile> ElfCache::getFile(std::string_view p) {
   std::lock_guard lock(mutex_);
 
   auto pos = files_.find(p);
@@ -160,7 +158,7 @@ std::shared_ptr<ElfFile> ElfCache::getFile(StringPiece p) {
   }
 
   auto entry = std::make_shared<Entry>();
-  entry->path = p.str();
+  entry->path = std::string(p);
   auto& path = entry->path;
 
   // No negative caching
