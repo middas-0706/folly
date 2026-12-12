@@ -47,7 +47,7 @@ AddressFormatter::AddressFormatter() {
   memcpy(buf_, bufTemplate, sizeof(buf_));
 }
 
-folly::StringPiece AddressFormatter::format(uintptr_t address) {
+std::string_view AddressFormatter::format(uintptr_t address) {
   // Can't use sprintf, not async-signal-safe
   static_assert(sizeof(uintptr_t) <= 8, "huge uintptr_t?");
   char* end = buf_ + sizeof(buf_) - 1 - (16 - 2 * sizeof(uintptr_t));
@@ -58,7 +58,7 @@ folly::StringPiece AddressFormatter::format(uintptr_t address) {
     address >>= 4;
   }
 
-  return folly::StringPiece(buf_, end);
+  return std::string_view(buf_, end - buf_);
 }
 
 void SymbolizePrinter::print(const SymbolizedFrame& frame) {
@@ -79,7 +79,7 @@ void SymbolizePrinter::print(const SymbolizedFrame& frame) {
   }
 
   const char padBuf[] = "                       ";
-  folly::StringPiece pad(
+  std::string_view pad(
       padBuf, sizeof(padBuf) - 1 - (16 - 2 * sizeof(uintptr_t)));
 
   color(kFunctionColor);
@@ -114,7 +114,7 @@ void SymbolizePrinter::print(const SymbolizedFrame& frame) {
       char buf[to_ascii_size_max_decimal<decltype(frame.location.line)>];
       const auto n = to_ascii_decimal(buf, frame.location.line);
       doPrint(":");
-      doPrint(StringPiece(buf, n));
+      doPrint(std::string_view(buf, n));
     } else {
       if ((options_ & TERSE_FILE_AND_LINE)) {
         doPrint("(unknown)");
@@ -167,7 +167,7 @@ void SymbolizePrinter::printTerse(const SymbolizedFrame& frame) {
       *p-- = kHexChars[address & 0xf];
       address >>= 4;
     }
-    doPrint(StringPiece(buf, end));
+    doPrint(std::string_view(buf, end - buf));
   }
 }
 
@@ -219,7 +219,7 @@ OStreamSymbolizePrinter::OStreamSymbolizePrinter(std::ostream& out, int options)
     : SymbolizePrinter(options, isColorfulTty(options, getFD(out))),
       out_(out) {}
 
-void OStreamSymbolizePrinter::doPrint(StringPiece sp) {
+void OStreamSymbolizePrinter::doPrint(std::string_view sp) {
   out_ << sp;
 }
 
@@ -232,7 +232,7 @@ FDSymbolizePrinter::~FDSymbolizePrinter() {
   flush();
 }
 
-void FDSymbolizePrinter::doPrint(StringPiece sp) {
+void FDSymbolizePrinter::doPrint(std::string_view sp) {
   if (buffer_) {
     if (sp.size() > buffer_->tailroom()) {
       flush();
@@ -260,11 +260,11 @@ FILESymbolizePrinter::FILESymbolizePrinter(FILE* file, int options)
     : SymbolizePrinter(options, isColorfulTty(options, fileno(file))),
       file_(file) {}
 
-void FILESymbolizePrinter::doPrint(StringPiece sp) {
+void FILESymbolizePrinter::doPrint(std::string_view sp) {
   fwrite(sp.data(), 1, sp.size(), file_);
 }
 
-void StringSymbolizePrinter::doPrint(StringPiece sp) {
+void StringSymbolizePrinter::doPrint(std::string_view sp) {
   buf_.append(sp.data(), sp.size());
 }
 

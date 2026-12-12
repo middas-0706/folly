@@ -19,9 +19,9 @@
 #include <atomic>
 
 #include <cstdint>
+#include <string_view>
 
 #include <folly/FBString.h>
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/SymbolizedFrame.h>
 
 namespace folly {
@@ -40,7 +40,7 @@ class AddressFormatter {
   /**
    * Format the address. Returns an internal buffer.
    */
-  StringPiece format(uintptr_t address);
+  std::string_view format(uintptr_t address);
 
  private:
   static constexpr char bufTemplate[] = "    @ 0000000000000000";
@@ -70,7 +70,7 @@ class SymbolizePrinter {
   /**
    * Print a string, no endling newline.
    */
-  void print(StringPiece sp) { doPrint(sp); }
+  void print(std::string_view sp) { doPrint(sp); }
 
   /**
    * Print multiple frames on separate lines, skipping the first
@@ -124,7 +124,7 @@ class SymbolizePrinter {
 
  private:
   void printTerse(const SymbolizedFrame& frame);
-  virtual void doPrint(StringPiece sp) = 0;
+  virtual void doPrint(std::string_view sp) = 0;
 
   static constexpr std::array<const char*, Color::Num> kColorMap = {{
       "\x1B[0m",
@@ -147,7 +147,7 @@ class OStreamSymbolizePrinter : public SymbolizePrinter {
   explicit OStreamSymbolizePrinter(std::ostream& out, int options = 0);
 
  private:
-  void doPrint(StringPiece sp) override;
+  void doPrint(std::string_view sp) override;
   std::ostream& out_;
 };
 
@@ -178,7 +178,7 @@ class FDSymbolizePrinter : public SymbolizePrinter {
   }
 
  private:
-  void doPrint(StringPiece sp) override;
+  void doPrint(std::string_view sp) override;
 
   const int fd_;
   std::unique_ptr<IOBuf> buffer_;
@@ -195,7 +195,7 @@ class FILESymbolizePrinter : public SymbolizePrinter {
   explicit FILESymbolizePrinter(FILE* file, int options = 0);
 
  private:
-  void doPrint(StringPiece sp) override;
+  void doPrint(std::string_view sp) override;
   FILE* const file_ = nullptr;
 };
 
@@ -213,7 +213,7 @@ class StringSymbolizePrinter : public SymbolizePrinter {
   fbstring moveFbString() { return std::move(buf_); }
 
  private:
-  void doPrint(StringPiece sp) override;
+  void doPrint(std::string_view sp) override;
   fbstring buf_;
 };
 
