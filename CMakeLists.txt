@@ -283,7 +283,6 @@ list(
   ${FOLLY_DIR}/io/async/test/TimeUtil.h
   ${FOLLY_DIR}/io/async/DelayedDestruction.h
   ${FOLLY_DIR}/io/async/test/Util.h
-  ${FOLLY_DIR}/logging/test/TestLogHandler.h
   ${FOLLY_DIR}/logging/testing/TestLogHandler.h
   ${FOLLY_DIR}/synchronization/test/Barrier.h
   ${FOLLY_DIR}/synchronization/test/Semaphore.h
