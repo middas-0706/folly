@@ -124,8 +124,10 @@ std::shared_ptr<ElfFile> SignalSafeElfCache::getFile(std::string_view p) {
   };
 
   if (!state_) {
-    // emplace() with no arguments fails against libstdc++ 11.3:
-    // is_constructible_v<State> is false there.
+    // Not emplace(): Clang 20 evaluates is_constructible_v<State> while
+    // instantiating optional<State> for state_, before State's default
+    // member initializers are parsed, and keeps the resulting false.
+    // Fixed in Clang 21.
     state_.emplace(State{});
   }
 
