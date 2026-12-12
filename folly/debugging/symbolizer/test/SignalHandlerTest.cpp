@@ -21,7 +21,6 @@
 #include <folly/CPortability.h>
 #include <folly/FileUtil.h>
 #include <folly/Portability.h>
-#include <folly/Range.h>
 #include <folly/coro/BlockingWait.h>
 #include <folly/coro/Task.h>
 #include <folly/executors/IOThreadPoolExecutor.h>
@@ -32,6 +31,7 @@
 #include <glog/logging.h>
 
 #include <signal.h>
+#include <string_view>
 
 #include <array>
 #include <memory>
@@ -58,7 +58,7 @@ std::string expectedAsyncFrames(const char* symbolized) {
       : symbolized;
 }
 
-void print(StringPiece sp) {
+void print(std::string_view sp) {
   writeFull(STDERR_FILENO, sp.data(), sp.size());
 }
 

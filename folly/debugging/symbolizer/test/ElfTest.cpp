@@ -557,7 +557,7 @@ TEST_F(ElfTest, NoProgramHeadersReturnsNull) {
 
 TEST_F(ElfTest, TinyNonElfFile) {
   folly::test::TemporaryFile tmpFile;
-  const static folly::StringPiece contents = "!";
+  const static std::string_view contents = "!";
   folly::writeFull(tmpFile.fd(), contents.data(), contents.size());
 
   ElfFile elfFile;
@@ -730,7 +730,7 @@ TEST_F(ElfTest, SectionAddressRangeDoesNotOverflow) {
 
 TEST_F(ElfTest, NonElfScript) {
   folly::test::TemporaryFile tmpFile;
-  const static folly::StringPiece contents =
+  const static std::string_view contents =
       "#!/bin/sh\necho I'm small non-ELF executable\n";
   folly::writeFull(tmpFile.fd(), contents.data(), contents.size());
 

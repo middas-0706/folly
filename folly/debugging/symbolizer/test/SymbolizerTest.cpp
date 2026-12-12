@@ -19,10 +19,10 @@
 #include <signal.h>
 #include <array>
 #include <cstdlib>
+#include <string_view>
 
 #include <glog/logging.h>
 #include <folly/Demangle.h>
-#include <folly/Range.h>
 #include <folly/ScopeGuard.h>
 #include <folly/debugging/symbolizer/ElfCache.h>
 #include <folly/debugging/symbolizer/SymbolizedFrame.h>
@@ -69,12 +69,12 @@ TEST(Symbolizer, Single) {
   EXPECT_EQ("folly::symbolizer::test::foo()", folly::demangle(a.name));
 
   auto path = a.location.file.toString();
-  folly::StringPiece basename(path);
+  std::string_view basename(path);
   auto pos = basename.rfind('/');
-  if (pos != folly::StringPiece::npos) {
-    basename.advance(pos + 1);
+  if (pos != std::string_view::npos) {
+    basename.remove_prefix(pos + 1);
   }
-  EXPECT_EQ("SymbolizerTest.cpp", basename.str());
+  EXPECT_EQ("SymbolizerTest.cpp", basename);
 }
 
 TEST(Symbolizer, SingleCustomExePath) {
@@ -109,12 +109,12 @@ TEST(Symbolizer, SingleCustomExePath) {
     EXPECT_EQ("folly::symbolizer::test::foo()", folly::demangle(a.name));
 
     auto path = a.location.file.toString();
-    folly::StringPiece basename(path);
+    std::string_view basename(path);
     auto pos = basename.rfind('/');
-    if (pos != folly::StringPiece::npos) {
-      basename.advance(pos + 1);
+    if (pos != std::string_view::npos) {
+      basename.remove_prefix(pos + 1);
     }
-    EXPECT_EQ("SymbolizerTest.cpp", basename.str());
+    EXPECT_EQ("SymbolizerTest.cpp", basename);
   }
 }
 
@@ -206,7 +206,7 @@ TEST(SignalSafeElfCache, PathStringOrdering) {
 TEST(SignalSafeElfCache, NonNullTerminatedLookup) {
   SignalSafeElfCache cache;
   const char path[] = "/proc/self/exe?";
-  const StringPiece lookup(path, sizeof(path) - 2);
+  const std::string_view lookup(path, sizeof(path) - 2);
   auto first = cache.getFile(lookup);
 
   ASSERT_NE(nullptr, first);
@@ -267,9 +267,8 @@ void expectFrameEq(
       << shortName << " or fullName=" << fullName << " address: " << frame.addr
       << " hex(address): " << std::hex << frame.addr;
   // Use endsWith in case the build system adds extra paths in front.
-  EXPECT_TRUE(
-      folly::StringPiece(normalizePath(frame.location.file.toString()))
-          .endsWith(normalizePath(file)))
+  EXPECT_TRUE(normalizePath(frame.location.file.toString())
+                  .ends_with(normalizePath(file)))
       << ' ' << fullName << " address: " << frame.addr
       << " hex(address): " << std::hex << frame.addr
       << " frame.location.file.toString(): " << frame.location.file.toString()

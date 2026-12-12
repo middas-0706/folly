@@ -36,8 +36,6 @@
 #include <string_view>
 #include <unordered_map>
 
-#include <folly/Range.h>
-
 static void __attribute__((constructor)) install_handler(void) {
   static const std::unordered_map<std::string_view, int> signalMap = {
       {"segv", SIGSEGV},
@@ -55,9 +53,12 @@ static void __attribute__((constructor)) install_handler(void) {
   std::bitset<64> sigMask;
 
   // The string description of signals to install the handler for.
-  folly::StringPiece sigEnv = std::getenv("FOLLY_SEGFAULT_SIGNALS") ?: "all";
+  std::string_view sigEnv = std::getenv("FOLLY_SEGFAULT_SIGNALS") ?: "all";
   while (!sigEnv.empty()) {
-    std::string_view sigName = sigEnv.split_step(" ");
+    auto const space = sigEnv.find(' ');
+    std::string_view sigName = sigEnv.substr(0, space);
+    sigEnv.remove_prefix(
+        space == std::string_view::npos ? sigEnv.size() : space + 1);
 
     // If signame of all was given, add in all signals.
     if (sigName == "all") {

@@ -19,7 +19,6 @@
 #include <iosfwd>
 #include <unordered_map>
 
-#include <folly/Range.h>
 #include <folly/SingletonThreadLocal.h>
 #include <folly/Synchronized.h>
 #include <folly/hash/SpookyHashV2.h>

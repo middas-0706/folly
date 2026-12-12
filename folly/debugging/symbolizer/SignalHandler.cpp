@@ -24,6 +24,7 @@
 #include <cerrno>
 #include <ctime>
 #include <mutex>
+#include <string_view>
 #include <vector>
 
 #include <glog/logging.h>
@@ -280,7 +281,7 @@ void signalHandler(int signum, siginfo_t* info, void* uctx);
 // Initialized by installFatalSignalHandler
 SafeStackTracePrinter* gStackTracePrinter;
 
-void print(StringPiece sp) {
+void print(std::string_view sp) {
   gStackTracePrinter->print(sp);
 }
 
@@ -291,7 +292,7 @@ void flush() {
 void printDec(uint64_t val) {
   char buf[to_ascii_size_max_decimal<uint64_t>];
   size_t n = to_ascii_decimal(buf, val);
-  gStackTracePrinter->print(StringPiece(buf, n));
+  gStackTracePrinter->print(std::string_view(buf, n));
 }
 
 void printHex(uint64_t val) {
@@ -300,7 +301,7 @@ void printHex(uint64_t val) {
   *out++ = '0';
   *out++ = 'x';
   out += to_ascii_lower<16>(out, buf + sizeof(buf), val);
-  gStackTracePrinter->print(StringPiece(buf, out - buf));
+  gStackTracePrinter->print(std::string_view(buf, out - buf));
 }
 
 void dumpTimeInfo() {

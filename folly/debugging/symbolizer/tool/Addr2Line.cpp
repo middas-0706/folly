@@ -24,8 +24,8 @@
 #include <array>
 #include <cstdlib>
 #include <iostream>
+#include <span>
 
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/Dwarf.h>
 #include <folly/debugging/symbolizer/Elf.h>
 #include <folly/debugging/symbolizer/SymbolizedFrame.h>

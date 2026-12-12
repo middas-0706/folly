@@ -31,9 +31,9 @@
 #include <cwchar>
 #include <exception>
 #include <string>
+#include <string_view>
 
 #include <folly/Indestructible.h>
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/SignalHandler.h>
 #include <folly/lang/ToAscii.h>
 
@@ -54,7 +54,7 @@ constexpr size_t kMaxSymbolNameChars = 1024;
 
 void writeStderrW(const wchar_t* w, int wlen);
 
-void writeStderr(StringPiece sp) {
+void writeStderr(std::string_view sp) {
   DWORD written = 0;
   ::WriteFile(
       ::GetStdHandle(STD_ERROR_HANDLE),
@@ -69,13 +69,13 @@ void writeStderrHex(uint64_t v) {
   buf[0] = '0';
   buf[1] = 'x';
   size_t n = to_ascii_lower<16>(buf + 2, buf + sizeof(buf), v);
-  writeStderr(StringPiece(buf, n + 2));
+  writeStderr(std::string_view(buf, n + 2));
 }
 
 void writeStderrDec(uint64_t v) {
   char buf[to_ascii_size_max_decimal<uint64_t>];
   size_t n = to_ascii_decimal(buf, v);
-  writeStderr(StringPiece(buf, n));
+  writeStderr(std::string_view(buf, n));
 }
 
 const char* exceptionCodeName(DWORD code) {
@@ -117,7 +117,7 @@ void writeAccessViolationDetail(EXCEPTION_RECORD* rec) {
   }
   const auto accessType = rec->ExceptionInformation[0];
   const auto faultAddr = rec->ExceptionInformation[1];
-  StringPiece op;
+  std::string_view op;
   switch (accessType) {
     case 0:
       op = "read";
@@ -205,7 +205,7 @@ void writeStderrW(const wchar_t* w, int wlen) {
   int n = ::WideCharToMultiByte(
       CP_UTF8, 0, w, wlen, buf, sizeof(buf), nullptr, nullptr);
   if (n > 0) {
-    writeStderr(StringPiece(buf, n));
+    writeStderr(std::string_view(buf, n));
   }
 }
 
@@ -227,7 +227,7 @@ void writeStderrWPath(const wchar_t* w) {
       buf[i] = '/';
     }
   }
-  writeStderr(StringPiece(buf, len));
+  writeStderr(std::string_view(buf, len));
 }
 
 // Directory of the running executable, used as the DbgHelp symbol search path

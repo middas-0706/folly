@@ -15,7 +15,6 @@
  */
 
 #include <folly/Benchmark.h>
-#include <folly/Range.h>
 #include <folly/debugging/symbolizer/Dwarf.h>
 #include <folly/debugging/symbolizer/SymbolizedFrame.h>
 #include <folly/debugging/symbolizer/Symbolizer.h>
