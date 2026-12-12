@@ -19,6 +19,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 
 #include <folly/FBString.h>
@@ -142,21 +143,20 @@ class Symbolizer {
    *   entry).
    */
   size_t symbolize(
-      folly::Range<const uintptr_t*> addrs,
-      folly::Range<SymbolizedFrame*> frames);
+      std::span<const uintptr_t> addrs, std::span<SymbolizedFrame> frames);
 
   size_t symbolize(
       const uintptr_t* addresses, SymbolizedFrame* frames, size_t frameCount) {
     return symbolize(
-        folly::Range<const uintptr_t*>(addresses, frameCount),
-        folly::Range<SymbolizedFrame*>(frames, frameCount));
+        std::span<const uintptr_t>(addresses, frameCount),
+        std::span<SymbolizedFrame>(frames, frameCount));
   }
 
   template <size_t N>
   size_t symbolize(FrameArray<N>& fa) {
     return symbolize(
-        folly::Range<const uintptr_t*>(fa.addresses, fa.frameCount),
-        folly::Range<SymbolizedFrame*>(fa.frames, N));
+        std::span<const uintptr_t>(fa.addresses, fa.frameCount),
+        std::span<SymbolizedFrame>(fa.frames, N));
   }
 
   /**
@@ -164,8 +164,8 @@ class Symbolizer {
    */
   bool symbolize(uintptr_t address, SymbolizedFrame& frame) {
     symbolize(
-        folly::Range<const uintptr_t*>(&address, 1),
-        folly::Range<SymbolizedFrame*>(&frame, 1));
+        std::span<const uintptr_t>(&address, 1),
+        std::span<SymbolizedFrame>(&frame, 1));
     return frame.found;
   }
 

@@ -363,8 +363,7 @@ TEST(SymbolizerTest, InlineFunctionWithoutEnoughFrames) {
 
   // The address of the line where call_B_A_lfind calls inlineB_inlineA_lfind.
   symbolizer.symbolize(
-      folly::Range<const uintptr_t*>(&frames.addresses[4], 1),
-      folly::range(limitedFrames));
+      std::span<const uintptr_t>(&frames.addresses[4], 1), limitedFrames);
 
   expectFrameEq(
       limitedFrames[0],

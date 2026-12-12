@@ -132,7 +132,7 @@ bool setROARSymbolizedFrame(
     SymbolizedFrame& frame,
     uintptr_t address,
     LocationInfoMode mode,
-    folly::Range<SymbolizedFrame*> extraInlineFrames = {}) {
+    std::span<SymbolizedFrame> extraInlineFrames = {}) {
   const bool withSrcLine = mode != LocationInfoMode::DISABLED;
   const bool withInline = mode == LocationInfoMode::FULL_WITH_INLINE;
   unsigned numFrames = 0;
@@ -180,7 +180,7 @@ void setSymbolizedFrame(
     const std::shared_ptr<ElfFile>& file,
     uintptr_t address,
     LocationInfoMode mode,
-    folly::Range<SymbolizedFrame*> extraInlineFrames = {}) {
+    std::span<SymbolizedFrame> extraInlineFrames = {}) {
   frame.clear();
   frame.found = true;
   frame.addr = address;
@@ -211,7 +211,7 @@ bool containedInExecutableSegment(
 }
 
 // Number of leading frames that were filled in.
-size_t countFrames(folly::Range<SymbolizedFrame*> frames) {
+size_t countFrames(std::span<SymbolizedFrame> frames) {
   return std::distance(
       frames.begin(),
       std::find_if(frames.begin(), frames.end(), [](const SymbolizedFrame& f) {
@@ -231,7 +231,7 @@ CachedSymbolizedFrames symbolizeAddress(
   CachedSymbolizedFrames result;
   result.reserve(maxInline + 1);
   result.resize(maxInline);
-  auto const inlineFrames = folly::range(result);
+  auto const inlineFrames = std::span<SymbolizedFrame>(result);
 
   SymbolizedFrame callerFrame;
   setSymbolizedFrame(
@@ -271,7 +271,7 @@ CachedSymbolizedFrames symbolizeROARAddress(
 // [index + 1, addrCount) right to make room for its inline frames. Returns the
 // number of inline frames inserted.
 size_t spliceFrames(
-    folly::Range<SymbolizedFrame*> frames,
+    std::span<SymbolizedFrame> frames,
     size_t index,
     size_t addrCount,
     const CachedSymbolizedFrames& src) {
@@ -321,8 +321,7 @@ Symbolizer::Symbolizer(
 Symbolizer::~Symbolizer() {}
 
 size_t Symbolizer::symbolize(
-    folly::Range<const uintptr_t*> addrs,
-    folly::Range<SymbolizedFrame*> frames) {
+    std::span<const uintptr_t> addrs, std::span<SymbolizedFrame> frames) {
   size_t addrCount = addrs.size();
   size_t frameCount = frames.size();
   if (addrCount > frameCount) {
